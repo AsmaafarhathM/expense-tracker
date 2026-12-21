@@ -1,6 +1,9 @@
 const path = require("path");
 const express = require("express");
 
+const User = require("./models/user");
+const Expense = require("./models/expense");
+
 const sequelize = require("./utils/database");
 const expenseRoute = require("./routes/expenseRoute");
 const userRoute = require("./routes/userRoute");
@@ -15,8 +18,11 @@ app.use("/expenses", expenseRoute);
 app.use("/user", userRoute);
 
 
+User.hasMany(Expense, { foreignKey: "userId" });
+Expense.belongsTo(User, { foreignKey: "userId" });
+
 sequelize
-    .sync()
+    .sync() // Adds userId column to existing expenses table
     .then(() => {
         app.listen(PORT, () => {
             console.log(`Server running at http://localhost:${PORT}`);

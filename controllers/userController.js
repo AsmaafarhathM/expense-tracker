@@ -1,6 +1,8 @@
 const path = require("path");
 const bcrypt = require("bcrypt");
 const User = require("../models/user");
+const jwt = require("jsonwebtoken");
+const { JWT_SECRET } = require("../utils/config");
 
 // GET /user/signup - serve signup page
 exports.getSignupPage = (req, res) => {
@@ -69,16 +71,23 @@ exports.login = async (req, res) => {
 
         const user = await User.findOne({ where: { email } });
         if (!user) {
-            return res.status(401).json({ error: "Invalid email or password" });
+            return res.status(404).json({ error: "User not found" });
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
-            return res.status(401).json({ error: "Invalid email or password" });
+            return res.status(401).json({ error: "User not authorized" });
         }
 
+        const token = jwt.sign(
+            { userId: user.id, name: user.name },
+            JWT_SECRET,
+            { expiresIn: "1d" }
+        );
+
         res.status(200).json({
-            message: "Login successful",
+            message: "User login successful",
+            token,
             user: {
                 id: user.id,
                 name: user.name,

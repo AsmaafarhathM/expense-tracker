@@ -17,7 +17,9 @@ loginForm.addEventListener("submit", async function (event) {
     try {
         const res = await axios.post("/user/login", payload);
 
-        message.textContent = res.data.message || "Login successful!";
+        localStorage.setItem("token", res.data.token);
+
+        message.textContent = res.data.message || "User login successful";
         message.style.color = "#16a34a";
         loginForm.reset();
 

@@ -1,125 +1,153 @@
+const appContainer = document.getElementById("app-container");
 const expenseForm = document.getElementById("expense-form");
 const amountInput = document.getElementById("amount");
 const descriptionInput = document.getElementById("description");
 const categoryInput = document.getElementById("category");
 const expenseList = document.getElementById("expense-list");
 const submitBtn = document.getElementById("submit-btn");
+const logoutBtn = document.getElementById("logout-btn");
 
-const API_URL = "/expenses";
+const token = localStorage.getItem("token");
 
-let expenses = [];
-let editingId = null;
-
-// Load expenses from backend on page load / refresh
-async function fetchExpenses() {
-    try {
-        const res = await axios.get(API_URL);
-        expenses = res.data;
-        displayExpenses();
-    } catch (err) {
-        console.error(err);
-    }
+if (!token) {
+    window.location.replace("/user/login");
+} else {
+    initApp(token);
 }
 
-function displayExpenses() {
-    expenseList.innerHTML = "";
-
-    for (let expense of expenses) {
-        const li = document.createElement("li");
-
-        const details = document.createElement("span");
-        details.className = "expense-details";
-        details.textContent =
-            `${expense.amount} - ${expense.category} - ${expense.description}`;
-
-        const deleteBtn = document.createElement("button");
-        deleteBtn.textContent = "Delete Expense";
-        deleteBtn.className = "delete-btn";
-        deleteBtn.addEventListener("click", function () {
-            deleteExpense(expense.id);
-        });
-
-        const editBtn = document.createElement("button");
-        editBtn.textContent = "Edit Expense";
-        editBtn.className = "edit-btn";
-        editBtn.addEventListener("click", function () {
-            editExpense(expense.id);
-        });
-
-        li.appendChild(details);
-        li.appendChild(deleteBtn);
-        li.appendChild(editBtn);
-
-        expenseList.appendChild(li);
-    }
+function redirectToLogin() {
+    localStorage.removeItem("token");
+    window.location.replace("/user/login");
 }
 
-// Create or update expense
-expenseForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
+function initApp(authToken) {
+    const api = axios.create({
+        baseURL: "/expenses",
+        headers: {
+            Authorization: `Bearer ${authToken}`,
+        },
+    });
 
-    const amount = Number(amountInput.value);
-    const description = descriptionInput.value.trim();
-    const category = categoryInput.value;
+    let expenses = [];
+    let editingId = null;
 
-    if (!Number.isFinite(amount) || amount <= 0 || description === "") {
-        return;
+    function handleAuthError(err) {
+        if (err.response?.status === 401) {
+            redirectToLogin();
+        }
     }
 
-    const payload = { amount, description, category };
+    async function fetchExpenses() {
+        try {
+            const res = await api.get("/getexpenses");
+            expenses = res.data;
+            displayExpenses();
+            appContainer.style.display = "block"; // Show app only after verified login
+        } catch (err) {
+            console.error(err);
+            handleAuthError(err);
+        }
+    }
 
-    try {
-        if (editingId !== null) {
-            const res = await axios.put(`${API_URL}/${editingId}`, payload);
-            const updated = res.data;
-            expenses = expenses.map((expense) =>
-                expense.id === editingId ? updated : expense
-            );
+    function displayExpenses() {
+        expenseList.innerHTML = "";
 
-            editingId = null;
-            submitBtn.textContent = "Add Expense";
-        } else {
-            const res = await axios.post(API_URL, payload);
-            const created = res.data;
-            expenses.push(created);
+        for (let expense of expenses) {
+            const li = document.createElement("li");
+
+            const details = document.createElement("span");
+            details.className = "expense-details";
+            details.textContent =
+                `${expense.amount} - ${expense.category} - ${expense.description}`;
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Delete Expense";
+            deleteBtn.className = "delete-btn";
+            deleteBtn.addEventListener("click", function () {
+                deleteExpense(expense.id);
+            });
+
+            const editBtn = document.createElement("button");
+            editBtn.textContent = "Edit Expense";
+            editBtn.className = "edit-btn";
+            editBtn.addEventListener("click", function () {
+                editExpense(expense.id);
+            });
+
+            li.appendChild(details);
+            li.appendChild(deleteBtn);
+            li.appendChild(editBtn);
+
+            expenseList.appendChild(li);
+        }
+    }
+
+    expenseForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const amount = Number(amountInput.value);
+        const description = descriptionInput.value.trim();
+        const category = categoryInput.value;
+
+        if (!Number.isFinite(amount) || amount <= 0 || description === "") {
+            return;
         }
 
-        displayExpenses();
-        expenseForm.reset();
-    } catch (err) {
-        console.error(err);
-    }
-});
+        const payload = { amount, description, category };
 
-// Delete expense
-async function deleteExpense(id) {
-    try {
-        await axios.delete(`${API_URL}/${id}`);
+        try {
+            if (editingId !== null) {
+                const res = await api.put(`/updateexpenses/${editingId}`, payload);
+                expenses = expenses.map((expense) =>
+                    expense.id === editingId ? res.data : expense
+                );
+                editingId = null;
+                submitBtn.textContent = "Add Expense";
+            } else {
+                const res = await api.post("/addexpenses", payload);
+                expenses.push(res.data);
+            }
 
-        expenses = expenses.filter((expense) => expense.id !== id);
-        displayExpenses();
-
-        if (editingId === id) {
-            editingId = null;
-            submitBtn.textContent = "Add Expense";
+            displayExpenses();
             expenseForm.reset();
+        } catch (err) {
+            console.error(err);
+            handleAuthError(err);
         }
-    } catch (err) {
-        console.error(err);
+    });
+
+    async function deleteExpense(id) {
+        try {
+            await api.delete(`/deleteexpenses/${id}`);
+            expenses = expenses.filter((expense) => expense.id !== id);
+            displayExpenses();
+
+            if (editingId === id) {
+                editingId = null;
+                submitBtn.textContent = "Add Expense";
+                expenseForm.reset();
+            }
+        } catch (err) {
+            console.error(err);
+            handleAuthError(err);
+        }
     }
-}
 
-// Populate form for editing (Bonus)
-function editExpense(id) {
-    const expense = expenses.find((expense) => expense.id === id);
+    function editExpense(id) {
+        const expense = expenses.find((expense) => expense.id === id);
 
-    if (expense) {
-        amountInput.value = expense.amount;
-        descriptionInput.value = expense.description;
-        categoryInput.value = expense.category;
-        editingId = id;
-        submitBtn.textContent = "Update Expense";
+        if (expense) {
+            amountInput.value = expense.amount;
+            descriptionInput.value = expense.description;
+            categoryInput.value = expense.category;
+            editingId = id;
+            submitBtn.textContent = "Update Expense";
+        }
     }
-}
 
-fetchExpenses();
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", redirectToLogin);
+    }
+
+    fetchExpenses();
+}

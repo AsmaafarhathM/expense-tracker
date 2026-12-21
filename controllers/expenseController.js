@@ -16,6 +16,7 @@ function parseExpenseInput(body) {
 exports.getExpenses = async (req, res) => {
     try {
         const expenses = await Expense.findAll({
+            where: { userId: req.user.id },
             order: [["id", "ASC"]],
         });
         res.status(200).json(expenses);
@@ -33,7 +34,10 @@ exports.addExpense = async (req, res) => {
             return res.status(400).json({ error: "Valid amount, description, and category are required" });
         }
 
-        const expense = await Expense.create(data);
+        const expense = await Expense.create({
+            ...data,
+            userId: req.user.id,
+        });
         res.status(201).json(expense);
     } catch (err) {
         console.error("Error creating expense:", err);
@@ -44,7 +48,9 @@ exports.addExpense = async (req, res) => {
 // DELETE /expenses/:id - delete an expense
 exports.deleteExpense = async (req, res) => {
     try {
-        const expense = await Expense.findByPk(req.params.id);
+        const expense = await Expense.findOne({
+            where: { id: req.params.id, userId: req.user.id },
+        });
         if (!expense) {
             return res.status(404).json({ error: "Expense not found" });
         }
@@ -60,7 +66,9 @@ exports.deleteExpense = async (req, res) => {
 // PUT /expenses/:id - edit an existing expense (Bonus)
 exports.updateExpense = async (req, res) => {
     try {
-        const expense = await Expense.findByPk(req.params.id);
+        const expense = await Expense.findOne({
+            where: { id: req.params.id, userId: req.user.id },
+        });
         if (!expense) {
             return res.status(404).json({ error: "Expense not found" });
         }
