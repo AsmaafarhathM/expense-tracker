@@ -115,3 +115,15 @@ button:hover {
         align-items: stretch;
     }
 }
+
+#signup-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#message {
+    margin-top: 15px;
+    text-align: center;
+    font-weight: bold;
+}

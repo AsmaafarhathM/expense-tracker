@@ -13,9 +13,8 @@ let editingId = null;
 // Load expenses from backend on page load / refresh
 async function fetchExpenses() {
     try {
-        const res = await fetch(API_URL);
-        if (!res.ok) throw new Error("Failed to fetch expenses");
-        expenses = await res.json();
+        const res = await axios.get(API_URL);
+        expenses = res.data;
         displayExpenses();
     } catch (err) {
         console.error(err);
@@ -71,14 +70,8 @@ expenseForm.addEventListener("submit", async function (event) {
 
     try {
         if (editingId !== null) {
-            const res = await fetch(`${API_URL}/${editingId}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
-            });
-            if (!res.ok) throw new Error("Failed to update expense");
-
-            const updated = await res.json();
+            const res = await axios.put(`${API_URL}/${editingId}`, payload);
+            const updated = res.data;
             expenses = expenses.map((expense) =>
                 expense.id === editingId ? updated : expense
             );
@@ -86,14 +79,8 @@ expenseForm.addEventListener("submit", async function (event) {
             editingId = null;
             submitBtn.textContent = "Add Expense";
         } else {
-            const res = await fetch(API_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
-            });
-            if (!res.ok) throw new Error("Failed to create expense");
-
-            const created = await res.json();
+            const res = await axios.post(API_URL, payload);
+            const created = res.data;
             expenses.push(created);
         }
 
@@ -107,10 +94,7 @@ expenseForm.addEventListener("submit", async function (event) {
 // Delete expense
 async function deleteExpense(id) {
     try {
-        const res = await fetch(`${API_URL}/${id}`, {
-            method: "DELETE",
-        });
-        if (!res.ok) throw new Error("Failed to delete expense");
+        await axios.delete(`${API_URL}/${id}`);
 
         expenses = expenses.filter((expense) => expense.id !== id);
         displayExpenses();
