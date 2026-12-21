@@ -51,3 +51,42 @@ exports.signup = async (req, res) => {
         res.status(500).json({ error: "Failed to sign up user" });
     }
 };
+
+// GET /user/login - serve login page
+exports.getLoginPage = (req, res) => {
+    res.sendFile(path.join(__dirname, "..", "public", "login.html"));
+};
+
+// POST /user/login - authenticate user
+exports.login = async (req, res) => {
+    try {
+        const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+        const password = typeof req.body.password === "string" ? req.body.password : "";
+
+        if (!email || !password) {
+            return res.status(400).json({ error: "Email and password are required" });
+        }
+
+        const user = await User.findOne({ where: { email } });
+        if (!user) {
+            return res.status(401).json({ error: "Invalid email or password" });
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+        if (!isPasswordValid) {
+            return res.status(401).json({ error: "Invalid email or password" });
+        }
+
+        res.status(200).json({
+            message: "Login successful",
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+            },
+        });
+    } catch (err) {
+        console.error("Error logging in user:", err);
+        res.status(500).json({ error: "Failed to log in" });
+    }
+};

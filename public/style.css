@@ -127,3 +127,16 @@ button:hover {
     text-align: center;
     font-weight: bold;
 }
+
+#signup-form,
+#login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.auth-link {
+    margin-top: 15px;
+    text-align: center;
+    font-size: 14px;
+}
