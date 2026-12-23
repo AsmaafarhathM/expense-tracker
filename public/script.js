@@ -150,4 +150,97 @@ function initApp(authToken) {
     }
 
     fetchExpenses();
+
+    const buyPremiumBtn = document.getElementById("buy-premium-btn");
+    const premiumBadge = document.getElementById("premium-badge");
+
+    const purchaseApi = axios.create({
+        baseURL: "/purchase",
+        headers: {
+            Authorization: `Bearer ${authToken}`,
+        },
+    });
+
+    function showPremiumUI(isPremium) {
+        if (isPremium) {
+            buyPremiumBtn.style.display = "none";
+            premiumBadge.style.display = "block";
+        } else {
+            buyPremiumBtn.style.display = "inline-block";
+            premiumBadge.style.display = "none";
+        }
+    }
+
+    async function checkPremiumStatus() {
+        try {
+            const res = await purchaseApi.get("/status");
+            showPremiumUI(res.data.isPremium);
+        } catch (err) {
+            console.error(err);
+            handleAuthError(err);
+        }
+    }
+
+    async function verifyOrder(orderId) {
+        const verifyRes = await purchaseApi.post("/verify", { orderId });
+        if (verifyRes.data.success) {
+            alert("Transaction successful");
+        } else {
+            alert("TRANSACTION FAILED");
+        }
+        showPremiumUI(verifyRes.data.isPremium);
+    }
+
+    if (buyPremiumBtn) {
+        buyPremiumBtn.addEventListener("click", async function () {
+            try {
+                // 1. Create order on your backend (status: PENDING)
+                const res = await purchaseApi.post("/premium");
+                const { orderId, paymentSessionId } = res.data;
+
+                // 2. Open Cashfree checkout modal
+                const cashfree = Cashfree({ mode: "sandbox" });
+                const result = await cashfree.checkout({
+                    paymentSessionId,
+                    redirectTarget: "_modal",
+                });
+
+                if (result.error) {
+                    alert("TRANSACTION FAILED");
+                    return;
+                }
+
+                // 3. Verify payment with your backend & update order status
+                await verifyOrder(orderId);
+            } catch (err) {
+                console.error(err);
+                if (err.response?.status === 401) {
+                    redirectToLogin();
+                    return;
+                }
+                alert("TRANSACTION FAILED");
+            }
+        });
+    }
+
+    // Handle redirect return (?order_id=...) if Cashfree redirected the tab
+    const urlParams = new URLSearchParams(window.location.search);
+    const returnedOrderId = urlParams.get("order_id");
+    if (returnedOrderId) {
+        verifyOrder(returnedOrderId)
+            .catch((err) => {
+                console.error(err);
+                if (err.response?.status === 401) {
+                    redirectToLogin();
+                    return;
+                }
+                alert("TRANSACTION FAILED");
+            })
+            .finally(() => {
+                window.history.replaceState({}, document.title, "/");
+            });
+    }
+
+    // Call alongside fetchExpenses()
+    checkPremiumStatus();
 }

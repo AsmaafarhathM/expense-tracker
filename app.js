@@ -1,21 +1,30 @@
+require("dotenv").config();
 const path = require("path");
 const express = require("express");
 
 const User = require("./models/user");
 const Expense = require("./models/expense");
 
+const Order = require("./models/order");
+const purchaseRoute = require("./routes/purchaseRoute");
+
 const sequelize = require("./utils/database");
 const expenseRoute = require("./routes/expenseRoute");
 const userRoute = require("./routes/userRoute");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.use("/expenses", expenseRoute);
 app.use("/user", userRoute);
+
+app.use("/purchase", purchaseRoute);
+
+User.hasMany(Order, { foreignKey: "userId" });
+Order.belongsTo(User, { foreignKey: "userId" });
 
 
 User.hasMany(Expense, { foreignKey: "userId" });

@@ -12,6 +12,11 @@
 
     <div class="container" id="app-container" style="display: none;">
 
+        <div class="header-bar">
+            <button type="button" id="buy-premium-btn">Buy Premium Membership</button>
+            <span id="premium-badge" style="display: none;">You are a Premium User</span>
+        </div>
+
         <h1>Expense Tracker</h1>
 
         <form id="expense-form">
@@ -52,6 +57,7 @@
 
     </div>
 
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="script.js"></script>
 

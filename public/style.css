@@ -140,3 +140,21 @@ button:hover {
     text-align: center;
     font-size: 14px;
 }
+
+.header-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+#buy-premium-btn {
+    background-color: #d97706;
+    font-weight: bold;
+}
+
+#premium-badge {
+    color: #16a34a;
+    font-weight: bold;
+    font-size: 14px;
+}
