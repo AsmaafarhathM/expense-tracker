@@ -1,4 +1,6 @@
+const sequelize = require("../utils/database");
 const Expense = require("../models/expense");
+const User = require("../models/user");
 
 // Helper to validate incoming expense payload
 function parseExpenseInput(body) {

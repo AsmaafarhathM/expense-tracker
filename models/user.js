@@ -30,9 +30,15 @@ const User = sequelize.define(
             type: DataTypes.BOOLEAN,
             defaultValue: false,
         },
+        totalExpenses: {
+            type: DataTypes.DECIMAL(10, 2),
+            allowNull: false,
+            defaultValue: 0,
+        }
     },
     {
         tableName: "users",
+        indexes: [{ fields: ["totalExpenses"] }],
     }
 );
 

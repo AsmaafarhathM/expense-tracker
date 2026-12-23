@@ -1,6 +1,4 @@
-const sequelize = require("../utils/database");
 const User = require("../models/user");
-const Expense = require("../models/expense");
 
 // GET /premium/showLeaderBoard
 exports.getUserLeaderBoard = async (req, res) => {
@@ -10,27 +8,9 @@ exports.getUserLeaderBoard = async (req, res) => {
         }
 
         const users = await User.findAll({
-            attributes: [
-                "id",
-                "name",
-                [
-                    sequelize.fn(
-                        "COALESCE",
-                        sequelize.fn("SUM", sequelize.col("Expenses.amount")),
-                        0
-                    ),
-                    "total_cost",
-                ],
-            ],
-            include: [
-                {
-                    model: Expense,
-                    attributes: [],
-                    required: false, // LEFT JOIN so users with 0 expenses still appear
-                },
-            ],
-            group: ["User.id"],
-            order: [[sequelize.literal("total_cost"), "DESC"]],
+            attributes: ["id", "name", ["totalExpenses", "total_cost"]],
+            order: [["totalExpenses", "DESC"]],
+            limit: 10,
         });
 
         const leaderboard = users.map((user) => ({
