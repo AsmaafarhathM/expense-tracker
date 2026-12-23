@@ -36,13 +36,15 @@ Order.belongsTo(User, { foreignKey: "userId" });
 User.hasMany(Expense, { foreignKey: "userId" });
 Expense.belongsTo(User, { foreignKey: "userId" });
 
-sequelize
-    .sync() // Adds userId column to existing expenses table
-    .then(() => {
-        app.listen(PORT, () => {
-            console.log(`Server running at http://localhost:${PORT}`);
-        });
-    })
-    .catch((err) => {
+        async function startServer() {
+            try {
+                await sequelize.sync();
+                app.listen(PORT, () => {
+                    console.log(`Server running at http://localhost:${PORT}`);
+                });
+    } catch (err) {
         console.error("Database connection failed:", err);
-    });
+    }
+}
+
+startServer();

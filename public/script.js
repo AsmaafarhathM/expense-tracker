@@ -466,22 +466,26 @@ function initApp(authToken) {
         });
     }
 
+    async function handleReturnedOrder(orderId) {
+        try {
+            await verifyOrder(orderId);
+        } catch (err) {
+            console.error(err);
+            if (err.response?.status === 401) {
+                redirectToLogin();
+                return;
+            }
+            alert("TRANSACTION FAILED");
+        } finally {
+            window.history.replaceState({}, document.title, "/");
+        }
+    }
+
     // Handle redirect return (?order_id=...) if Cashfree redirected the tab
     const urlParams = new URLSearchParams(window.location.search);
     const returnedOrderId = urlParams.get("order_id");
     if (returnedOrderId) {
-        verifyOrder(returnedOrderId)
-            .catch((err) => {
-                console.error(err);
-                if (err.response?.status === 401) {
-                    redirectToLogin();
-                    return;
-                }
-                alert("TRANSACTION FAILED");
-            })
-            .finally(() => {
-                window.history.replaceState({}, document.title, "/");
-            });
+        handleReturnedOrder(returnedOrderId);
     }
 
     // Call alongside fetchExpenses()
