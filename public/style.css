@@ -561,16 +561,6 @@ button:active {
     border: 1px solid #ddd6fe;
 }
 
-.smart-add-bar {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 6px;
-}
-
-.smart-add-bar input {
-    flex: 1;
-}
-
 .ai-btn {
     background: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%);
     color: #fff;
@@ -641,10 +631,6 @@ button:active {
     .top-bar,
     .section-card {
         padding: 18px;
-    }
-
-    .smart-add-bar {
-        flex-direction: column;
     }
 
     #expense-form {
@@ -883,4 +869,53 @@ button:active {
     .download-wrap {
         align-items: flex-start;
     }
+}
+
+
+/* Pagination */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.pagination:empty {
+    display: none;
+}
+
+.page-btn {
+    padding: 7px 13px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    box-shadow: none;
+}
+
+.page-btn:hover:not(:disabled) {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+    box-shadow: none;
+}
+
+.page-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.page-dots {
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 0 2px;
 }

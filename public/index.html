@@ -45,14 +45,8 @@
         <section class="section-card">
             <div class="section-header">
                 <h2 class="section-title">Add New Expense</h2>
-                <span class="section-pill ai-pill">AI Powered</span>
+                <span class="section-pill ai-pill">AI Auto-Category</span>
             </div>
-
-            <div class="smart-add-bar">
-                <input type="text" id="smart-add-input" placeholder='Try: "Spent 450 on lunch at Domino&apos;s"'>
-                <button type="button" id="smart-add-btn" class="ai-btn">Fill with AI</button>
-            </div>
-            <p id="smart-add-status" class="ai-hint" aria-live="polite"></p>
 
             <form id="expense-form">
 
@@ -101,8 +95,10 @@
         <section class="section-card">
             <div class="section-header">
                 <h2 class="section-title">Expense List</h2>
+                <span id="expense-page-info" class="section-pill"></span>
             </div>
             <ul id="expense-list"></ul>
+            <div id="pagination" class="pagination"></div>
         </section>
 
         <section class="section-card" id="report-section">
