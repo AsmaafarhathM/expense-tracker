@@ -17,6 +17,8 @@ const sequelize = require("./utils/database");
 const expenseRoute = require("./routes/expenseRoute");
 const userRoute = require("./routes/userRoute");
 
+const ForgotPasswordRequest = require("./models/forgotPasswordRequest");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -39,6 +41,9 @@ Order.belongsTo(User, { foreignKey: "userId" });
 
 User.hasMany(Expense, { foreignKey: "userId" });
 Expense.belongsTo(User, { foreignKey: "userId" });
+
+User.hasMany(ForgotPasswordRequest, { foreignKey: "userId" });
+ForgotPasswordRequest.belongsTo(User, { foreignKey: "userId" });
 
 async function startServer() {
     try {
