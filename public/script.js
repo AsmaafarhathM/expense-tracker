@@ -33,6 +33,7 @@ function initApp(authToken) {
     const amountInput = document.getElementById("amount");
     const descriptionInput = document.getElementById("description");
     const categoryInput = document.getElementById("category");
+    const noteInput = document.getElementById("note");
     const submitBtn = document.getElementById("submit-btn");
     const aiCategoryHint = document.getElementById("ai-category-hint");
 
@@ -252,9 +253,15 @@ function initApp(authToken) {
             deleteBtn.addEventListener("click", () => deleteExpense(expense.id));
 
             actions.append(editBtn, deleteBtn);
+            const textWrap = makeEl("div", "", "expense-text-wrap");
+            textWrap.append(makeEl("span", expense.description, "expense-description"));
+            if (expense.note) {
+                textWrap.append(makeEl("span", expense.note, "expense-note"));
+            }
+
             li.append(
                 makeEl("span", expense.category, `category-badge cat-${slug}`),
-                makeEl("span", expense.description, "expense-description"),
+                textWrap,
                 makeEl("span", `₹${Number(expense.amount).toFixed(2)}`, "expense-amount"),
                 actions
             );
@@ -385,11 +392,12 @@ function initApp(authToken) {
         const amount = Number(amountInput.value);
         const description = descriptionInput.value.trim();
         const category = categoryInput.value;
+        const note = noteInput.value.trim();
 
         if (!Number.isFinite(amount) || amount <= 0 || !description) return;
 
         try {
-            const payload = { amount, description, category };
+            const payload = { amount, description, category, note };
             if (editingId !== null) {
                 const res = await expenseApi.put(`/updateexpenses/${editingId}`, payload);
                 expenses = expenses.map((e) => (e.id === editingId ? res.data : e));
@@ -424,6 +432,7 @@ function initApp(authToken) {
         amountInput.value = expense.amount;
         descriptionInput.value = expense.description;
         categoryInput.value = expense.category;
+        noteInput.value = expense.note || "";
         categoryManuallySet = true;
         aiCategoryHint.textContent = "";
         editingId = expense.id;

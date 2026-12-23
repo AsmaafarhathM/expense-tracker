@@ -1025,3 +1025,23 @@ body {
     z-index: 2;
     background: var(--surface-subtle);
 }
+
+
+/* Optional expense note */
+.note-group {
+    grid-column: 1 / -1;
+}
+
+.expense-text-wrap {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.expense-note {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    word-break: break-word;
+}
