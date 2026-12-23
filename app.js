@@ -8,6 +8,8 @@ const Expense = require("./models/expense");
 const Order = require("./models/order");
 const purchaseRoute = require("./routes/purchaseRoute");
 
+const premiumFeatureRoute = require("./routes/premiumFeatureRoute");
+
 const sequelize = require("./utils/database");
 const expenseRoute = require("./routes/expenseRoute");
 const userRoute = require("./routes/userRoute");
@@ -22,6 +24,8 @@ app.use("/expenses", expenseRoute);
 app.use("/user", userRoute);
 
 app.use("/purchase", purchaseRoute);
+
+app.use("/premium", premiumFeatureRoute);
 
 User.hasMany(Order, { foreignKey: "userId" });
 Order.belongsTo(User, { foreignKey: "userId" });

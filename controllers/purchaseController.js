@@ -62,10 +62,14 @@ exports.verifyPayment = async (req, res) => {
             return res.status(404).json({ error: "Order not found" });
         }
 
-        const response = await cashfree.PGFetchOrder(orderId);
-        const orderStatus = response.data.order_status;
+        const response = await cashfree.PGOrderFetchPayments(orderId);
+        const payments = Array.isArray(response.data) ? response.data : [];
+        const isPaid = payments.some((payment) => payment.payment_status === "SUCCESS");
+        const orderStatus = isPaid
+            ? "SUCCESSFUL"
+            : payments[0]?.payment_status || "FAILED";
 
-        if (orderStatus === "PAID") {
+        if (isPaid) {
             await order.update({ status: "SUCCESSFUL" });
             await req.user.update({ isPremium: true });
 

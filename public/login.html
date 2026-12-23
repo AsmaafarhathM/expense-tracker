@@ -5,24 +5,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Expense Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style.css">
 </head>
 
-<body>
+<body class="auth-body">
 
-    <div class="container">
+    <div class="container auth-container">
 
-        <h1>Login</h1>
+        <div class="auth-brand">
+            <div class="brand-icon" aria-hidden="true">₹</div>
+            <h1>Welcome back</h1>
+            <p class="subtitle">Log in to manage your expenses</p>
+        </div>
 
         <form id="login-form">
 
             <div class="form-group">
-                <label for="email">Email:</label>
-                <input type="email" id="email" placeholder="Enter your email" required>
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="you@example.com" required>
             </div>
 
             <div class="form-group">
-                <label for="password">Password:</label>
+                <label for="password">Password</label>
                 <input type="password" id="password" placeholder="Enter your password" required>
             </div>
 
@@ -33,7 +40,7 @@
         <p id="message"></p>
 
         <p class="auth-link">
-            New user? <a href="/user/signup">Sign Up</a>
+            New user? <a href="/user/signup">Create an account</a>
         </p>
 
     </div>
