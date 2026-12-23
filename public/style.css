@@ -193,7 +193,7 @@ h1 {
     color: var(--text);
 }
 
-.section-card > .section-title {
+.section-card>.section-title {
     margin-bottom: 16px;
 }
 
@@ -361,12 +361,35 @@ button:active {
     flex-shrink: 0;
 }
 
-.cat-movie { background: #f3e8ff; color: #7e22ce; }
-.cat-food { background: #ffedd5; color: #c2410c; }
-.cat-fuel { background: #e0f2fe; color: #0369a1; }
-.cat-shopping { background: #fce7f3; color: #be185d; }
-.cat-travel { background: #ccfbf1; color: #0f766e; }
-.cat-other { background: #f1f5f9; color: #475569; }
+.cat-movie {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+
+.cat-food {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.cat-fuel {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.cat-shopping {
+    background: #fce7f3;
+    color: #be185d;
+}
+
+.cat-travel {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.cat-other {
+    background: #f1f5f9;
+    color: #475569;
+}
 
 .expense-description {
     flex: 1;
@@ -650,4 +673,16 @@ button:active {
         width: 100%;
         justify-content: flex-end;
     }
+}
+
+
+.forgot-password-wrap {
+    margin-top: 12px;
+    text-align: center;
+}
+
+#forgot-password-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }

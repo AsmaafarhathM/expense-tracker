@@ -37,6 +37,20 @@
 
         </form>
 
+        <div class="forgot-password-wrap">
+            <button type="button" id="forgot-password-btn" class="ghost-btn">Forgot Password?</button>
+        </div>
+
+        <form id="forgot-password-form" style="display: none;">
+            <div class="form-group">
+                <label for="forgot-email">Enter your registered email</label>
+                <input type="email" id="forgot-email" placeholder="you@example.com" required>
+            </div>
+
+            <button type="submit" id="send-reset-btn">Send Reset Email</button>
+            <button type="button" id="back-to-login-btn" class="ghost-btn">Back to Login</button>
+        </form>
+
         <p id="message"></p>
 
         <p class="auth-link">
