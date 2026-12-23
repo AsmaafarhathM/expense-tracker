@@ -43,7 +43,17 @@
         </section>
 
         <section class="section-card">
-            <h2 class="section-title">Add New Expense</h2>
+            <div class="section-header">
+                <h2 class="section-title">Add New Expense</h2>
+                <span class="section-pill ai-pill">AI Powered</span>
+            </div>
+
+            <div class="smart-add-bar">
+                <input type="text" id="smart-add-input" placeholder='Try: "Spent 450 on lunch at Domino&apos;s"'>
+                <button type="button" id="smart-add-btn" class="ai-btn">Fill with AI</button>
+            </div>
+            <p id="smart-add-status" class="ai-hint" aria-live="polite"></p>
+
             <form id="expense-form">
 
                 <div class="form-group">
@@ -53,12 +63,13 @@
 
                 <div class="form-group form-group-wide">
                     <label for="description">Description</label>
-                    <input type="text" id="description" placeholder="e.g. Lunch, movie tickets, petrol" required>
+                    <input type="text" id="description" placeholder="e.g. Lunch at Domino's, petrol, movie tickets" required>
                 </div>
 
                 <div class="form-group">
                     <label for="category">Category</label>
                     <select id="category" required>
+                        <option value="Auto" selected>Auto (AI)</option>
                         <option value="Movie">Movie</option>
                         <option value="Food">Food</option>
                         <option value="Fuel">Fuel</option>
@@ -71,6 +82,18 @@
                 <button type="submit" id="submit-btn">Add Expense</button>
 
             </form>
+            <p id="ai-category-hint" class="ai-hint" aria-live="polite"></p>
+        </section>
+
+        <section class="section-card ai-insights-card">
+            <div class="section-header">
+                <h2 class="section-title">AI Spending Insights</h2>
+                <button type="button" id="ai-insights-btn" class="ai-btn">Analyze Spending</button>
+            </div>
+            <p id="ai-insights-summary" class="insights-summary">
+                Click "Analyze Spending" to get personalized tips based on your expenses.
+            </p>
+            <ul id="ai-insights-tips" class="insights-tips"></ul>
         </section>
 
         <section class="section-card">

@@ -1,20 +1,22 @@
 const sequelize = require("../utils/database");
 const Expense = require("../models/expense");
 const User = require("../models/user");
+const { ALLOWED_CATEGORIES, suggestCategory } = require("../utils/ai");
 
-// Helper to validate incoming expense payload
+// Helper to validate incoming expense payload (category is optional; AI fills it when missing/Auto)
 function parseExpenseInput(body) {
     const amount = Number(body.amount);
     const description = typeof body.description === "string" ? body.description.trim() : "";
-    const category = typeof body.category === "string" ? body.category.trim() : "";
+    const rawCategory = typeof body.category === "string" ? body.category.trim() : "";
+    const category = ALLOWED_CATEGORIES.includes(rawCategory) ? rawCategory : "";
 
-    if (!Number.isFinite(amount) || amount <= 0 || !description || !category) {
+    if (!Number.isFinite(amount) || amount <= 0 || !description) {
         return null;
     }
     return { amount, description, category };
 }
 
-// GET /expenses - fetch all expenses
+// GET /expenses/getexpenses
 exports.getExpenses = async (req, res) => {
     try {
         const expenses = await Expense.findAll({
@@ -28,95 +30,106 @@ exports.getExpenses = async (req, res) => {
     }
 };
 
+// POST /expenses/addexpenses
 exports.addExpense = async (req, res) => {
-    const t = await sequelize.transaction();
+    const data = parseExpenseInput(req.body);
+    if (!data) {
+        return res.status(400).json({ error: "Valid amount and description are required" });
+    }
+
     try {
-        const data = parseExpenseInput(req.body);
-        if (!data) {
-            await t.rollback();
-            return res.status(400).json({ error: "Valid amount, description, and category are required" });
+        // Ask AI for a category if not explicitly chosen (runs outside the DB transaction)
+        if (!data.category) {
+            const suggested = await suggestCategory(data.description);
+            data.category = suggested.category;
         }
 
-        const expense = await Expense.create(
-            { ...data, userId: req.user.id },
-            { transaction: t }
-        );
+        const expense = await sequelize.transaction(async (t) => {
+            const created = await Expense.create(
+                { ...data, userId: req.user.id },
+                { transaction: t }
+            );
+            await User.increment(
+                { totalExpenses: data.amount },
+                { where: { id: req.user.id }, transaction: t }
+            );
+            return created;
+        });
 
-        await User.increment(
-            { totalExpenses: data.amount },
-            { where: { id: req.user.id }, transaction: t }
-        );
-
-        await t.commit();
         res.status(201).json(expense);
     } catch (err) {
-        await t.rollback();
         console.error("Error creating expense:", err);
         res.status(500).json({ error: "Failed to create expense" });
     }
 };
 
+// DELETE /expenses/deleteexpenses/:id
 exports.deleteExpense = async (req, res) => {
-    const t = await sequelize.transaction();
     try {
-        const expense = await Expense.findOne({
-            where: { id: req.params.id, userId: req.user.id },
-            transaction: t,
+        const deleted = await sequelize.transaction(async (t) => {
+            const expense = await Expense.findOne({
+                where: { id: req.params.id, userId: req.user.id },
+                transaction: t,
+            });
+            if (!expense) return false;
+
+            await User.increment(
+                { totalExpenses: -Number(expense.amount) },
+                { where: { id: req.user.id }, transaction: t }
+            );
+            await expense.destroy({ transaction: t });
+            return true;
         });
-        if (!expense) {
-            await t.rollback();
+
+        if (!deleted) {
             return res.status(404).json({ error: "Expense not found" });
         }
 
-        const amount = Number(expense.amount);
-        await expense.destroy({ transaction: t });
-
-        await User.increment(
-            { totalExpenses: -amount },
-            { where: { id: req.user.id }, transaction: t }
-        );
-
-        await t.commit();
         res.status(200).json({ message: "Expense deleted successfully" });
     } catch (err) {
-        await t.rollback();
         console.error("Error deleting expense:", err);
         res.status(500).json({ error: "Failed to delete expense" });
     }
 };
 
+// PUT /expenses/updateexpenses/:id
 exports.updateExpense = async (req, res) => {
-    const t = await sequelize.transaction();
+    const data = parseExpenseInput(req.body);
+    if (!data) {
+        return res.status(400).json({ error: "Valid amount and description are required" });
+    }
+
     try {
-        const expense = await Expense.findOne({
-            where: { id: req.params.id, userId: req.user.id },
-            transaction: t,
+        if (!data.category) {
+            const suggested = await suggestCategory(data.description);
+            data.category = suggested.category;
+        }
+
+        const updated = await sequelize.transaction(async (t) => {
+            const expense = await Expense.findOne({
+                where: { id: req.params.id, userId: req.user.id },
+                transaction: t,
+            });
+            if (!expense) return null;
+
+            const diff = data.amount - Number(expense.amount);
+            await expense.update(data, { transaction: t });
+
+            if (diff !== 0) {
+                await User.increment(
+                    { totalExpenses: diff },
+                    { where: { id: req.user.id }, transaction: t }
+                );
+            }
+            return expense;
         });
-        if (!expense) {
-            await t.rollback();
+
+        if (!updated) {
             return res.status(404).json({ error: "Expense not found" });
         }
 
-        const data = parseExpenseInput(req.body);
-        if (!data) {
-            await t.rollback();
-            return res.status(400).json({ error: "Valid amount, description, and category are required" });
-        }
-
-        const diff = data.amount - Number(expense.amount);
-        await expense.update(data, { transaction: t });
-
-        if (diff !== 0) {
-            await User.increment(
-                { totalExpenses: diff },
-                { where: { id: req.user.id }, transaction: t }
-            );
-        }
-
-        await t.commit();
-        res.status(200).json(expense);
+        res.status(200).json(updated);
     } catch (err) {
-        await t.rollback();
         console.error("Error updating expense:", err);
         res.status(500).json({ error: "Failed to update expense" });
     }

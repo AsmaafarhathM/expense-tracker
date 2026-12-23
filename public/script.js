@@ -28,8 +28,153 @@ function initApp(authToken) {
         },
     });
 
+    const aiApi = axios.create({
+        baseURL: "/ai",
+        headers: {
+            Authorization: `Bearer ${authToken}`,
+        },
+    });
+
+    const aiCategoryHint = document.getElementById("ai-category-hint");
+    const smartAddInput = document.getElementById("smart-add-input");
+    const smartAddBtn = document.getElementById("smart-add-btn");
+    const smartAddStatus = document.getElementById("smart-add-status");
+    const aiInsightsBtn = document.getElementById("ai-insights-btn");
+    const aiInsightsSummary = document.getElementById("ai-insights-summary");
+    const aiInsightsTips = document.getElementById("ai-insights-tips");
+
     let expenses = [];
     let editingId = null;
+    let suggestTimer = null;
+    let latestSuggestRequestId = 0;
+    let categoryManuallySet = false;
+
+    function resetFormState() {
+        expenseForm.reset();
+        categoryInput.value = "Auto";
+        categoryManuallySet = false;
+        if (aiCategoryHint) aiCategoryHint.textContent = "";
+        if (smartAddStatus) smartAddStatus.textContent = "";
+    }
+
+    categoryInput.addEventListener("change", function () {
+        if (categoryInput.value === "Auto") {
+            categoryManuallySet = false;
+            if (aiCategoryHint) aiCategoryHint.textContent = "AI will choose the category automatically.";
+        } else {
+            categoryManuallySet = true;
+            if (aiCategoryHint) aiCategoryHint.textContent = "";
+        }
+    });
+
+    descriptionInput.addEventListener("input", function () {
+        clearTimeout(suggestTimer);
+        if (editingId !== null || categoryManuallySet) return;
+
+        const desc = descriptionInput.value.trim();
+        if (desc.length < 3) {
+            if (aiCategoryHint) aiCategoryHint.textContent = "";
+            return;
+        }
+
+        const requestId = ++latestSuggestRequestId;
+        if (aiCategoryHint) aiCategoryHint.textContent = "AI is suggesting a category...";
+
+        suggestTimer = setTimeout(async function () {
+            try {
+                const res = await aiApi.post("/suggest-category", { description: desc });
+                if (requestId !== latestSuggestRequestId || editingId !== null || categoryManuallySet) {
+                    return;
+                }
+                categoryInput.value = res.data.category;
+                if (aiCategoryHint) {
+                    aiCategoryHint.textContent =
+                        res.data.source === "ai"
+                            ? `AI suggested category: ${res.data.category}`
+                            : `Suggested category: ${res.data.category} (offline fallback)`;
+                }
+            } catch (err) {
+                if (requestId !== latestSuggestRequestId) return;
+                console.error(err);
+                handleAuthError(err);
+                if (aiCategoryHint) aiCategoryHint.textContent = "";
+            }
+        }, 600);
+    });
+
+    if (smartAddBtn && smartAddInput) {
+        smartAddBtn.addEventListener("click", async function () {
+            const text = smartAddInput.value.trim();
+            if (!text) {
+                if (smartAddStatus) smartAddStatus.textContent = "Enter a short sentence first.";
+                return;
+            }
+
+            smartAddBtn.disabled = true;
+            smartAddBtn.textContent = "Thinking...";
+            if (smartAddStatus) smartAddStatus.textContent = "";
+
+            try {
+                const res = await aiApi.post("/parse-expense", { text });
+                const { amount, description, category } = res.data;
+
+                if (amount !== null) amountInput.value = amount;
+                if (description) descriptionInput.value = description;
+                categoryInput.value = category || "Auto";
+                categoryManuallySet = Boolean(category);
+                editingId = null;
+                submitBtn.textContent = "Add Expense";
+
+                if (smartAddStatus) {
+                    smartAddStatus.textContent = "Filled from your note — review and click Add Expense!";
+                }
+                if (aiCategoryHint && category) {
+                    aiCategoryHint.textContent = `AI suggested category: ${category}`;
+                }
+                smartAddInput.value = "";
+            } catch (err) {
+                console.error(err);
+                handleAuthError(err);
+                if (smartAddStatus) {
+                    smartAddStatus.textContent = err.response?.data?.error || "Could not parse note right now.";
+                }
+            } finally {
+                smartAddBtn.disabled = false;
+                smartAddBtn.textContent = "Fill with AI";
+            }
+        });
+    }
+
+    if (aiInsightsBtn) {
+        aiInsightsBtn.addEventListener("click", async function () {
+            aiInsightsBtn.disabled = true;
+            aiInsightsBtn.textContent = "Analyzing...";
+            if (aiInsightsTips) aiInsightsTips.innerHTML = "";
+
+            try {
+                const res = await aiApi.get("/insights");
+                if (aiInsightsSummary) {
+                    aiInsightsSummary.textContent = res.data.summary;
+                }
+                if (aiInsightsTips && Array.isArray(res.data.tips)) {
+                    for (const tip of res.data.tips) {
+                        const li = document.createElement("li");
+                        li.textContent = tip;
+                        aiInsightsTips.appendChild(li);
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                handleAuthError(err);
+                if (aiInsightsSummary) {
+                    aiInsightsSummary.textContent = err.response?.data?.error || "Could not generate insights right now.";
+                }
+            } finally {
+                aiInsightsBtn.disabled = false;
+                aiInsightsBtn.textContent = "Analyze Spending";
+            }
+        });
+    }
 
     function handleAuthError(err) {
         if (err.response?.status === 401) {
@@ -149,7 +294,7 @@ function initApp(authToken) {
             }
 
             displayExpenses();
-            expenseForm.reset();
+            resetFormState();
         } catch (err) {
             console.error(err);
             handleAuthError(err);
@@ -165,7 +310,7 @@ function initApp(authToken) {
             if (editingId === id) {
                 editingId = null;
                 submitBtn.textContent = "Add Expense";
-                expenseForm.reset();
+                resetFormState();
             }
         } catch (err) {
             console.error(err);
@@ -180,6 +325,8 @@ function initApp(authToken) {
             amountInput.value = expense.amount;
             descriptionInput.value = expense.description;
             categoryInput.value = expense.category;
+            categoryManuallySet = true;
+            if (aiCategoryHint) aiCategoryHint.textContent = "";
             editingId = id;
             submitBtn.textContent = "Update Expense";
         }
