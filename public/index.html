@@ -63,7 +63,8 @@
 
                 <div class="form-group form-group-wide">
                     <label for="description">Description</label>
-                    <input type="text" id="description" placeholder="e.g. Lunch at Domino's, petrol, movie tickets" required>
+                    <input type="text" id="description" placeholder="e.g. Lunch at Domino's, petrol, movie tickets"
+                        required>
                 </div>
 
                 <div class="form-group">
@@ -75,6 +76,7 @@
                         <option value="Fuel">Fuel</option>
                         <option value="Shopping">Shopping</option>
                         <option value="Travel">Travel</option>
+                        <option value="Salary">Salary (Income)</option>
                         <option value="Other">Other</option>
                     </select>
                 </div>
@@ -101,6 +103,74 @@
                 <h2 class="section-title">Expense List</h2>
             </div>
             <ul id="expense-list"></ul>
+        </section>
+
+        <section class="section-card" id="report-section">
+            <div class="section-header report-header">
+                <div>
+                    <h2 class="section-title">Day-to-Day Report</h2>
+                    <p class="subtitle">View all incomes &amp; expenses by period (entries labeled Salary/Income appear
+                        under Income)</p>
+                </div>
+
+                <div class="report-controls">
+                    <div class="period-tabs" role="tablist" aria-label="Report period">
+                        <button type="button" class="period-tab active" data-period="all" role="tab"
+                            aria-selected="true">All</button>
+                        <button type="button" class="period-tab" data-period="daily" role="tab"
+                            aria-selected="false">Daily</button>
+                        <button type="button" class="period-tab" data-period="weekly" role="tab"
+                            aria-selected="false">Weekly</button>
+                        <button type="button" class="period-tab" data-period="monthly" role="tab"
+                            aria-selected="false">Monthly</button>
+                    </div>
+
+                    <div class="download-wrap">
+                        <button type="button" id="download-btn" disabled
+                            title="Buy Premium Membership to download reports">
+                            Download Expenses
+                        </button>
+                        <span id="download-hint" class="download-hint">Premium feature</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="report-summary">
+                <div class="report-stat income-stat">
+                    <span class="stat-label">Income</span>
+                    <span class="stat-value" id="report-income">₹0.00</span>
+                </div>
+                <div class="report-stat expense-stat">
+                    <span class="stat-label">Expense</span>
+                    <span class="stat-value" id="report-expense">₹0.00</span>
+                </div>
+                <div class="report-stat savings-stat">
+                    <span class="stat-label">Savings</span>
+                    <span class="stat-value" id="report-savings">₹0.00</span>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th class="num-col">Income (₹)</th>
+                            <th class="num-col">Expense (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-tbody"></tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3">Total (<span id="report-period-label">All</span>)</td>
+                            <td class="num-col income-text" id="report-foot-income">₹0.00</td>
+                            <td class="num-col expense-text" id="report-foot-expense">₹0.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </section>
 
         <section class="section-card" id="leaderboard-section" style="display: none;">
