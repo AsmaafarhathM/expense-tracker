@@ -55,7 +55,7 @@
                     <input type="number" id="amount" placeholder="0.00" min="0.01" step="0.01" required>
                 </div>
 
-                <div class="form-group form-group-wide">
+                <div class="form-group">
                     <label for="description">Description</label>
                     <input type="text" id="description" placeholder="e.g. Lunch at Domino's, petrol, movie tickets"
                         required>
@@ -81,27 +81,36 @@
             <p id="ai-category-hint" class="ai-hint" aria-live="polite"></p>
         </section>
 
-        <section class="section-card ai-insights-card">
-            <div class="section-header">
-                <h2 class="section-title">AI Spending Insights</h2>
-                <button type="button" id="ai-insights-btn" class="ai-btn">Analyze Spending</button>
-            </div>
-            <p id="ai-insights-summary" class="insights-summary">
-                Click "Analyze Spending" to get personalized tips based on your expenses.
-            </p>
-            <ul id="ai-insights-tips" class="insights-tips"></ul>
-        </section>
+        <nav class="view-tabs" role="tablist" aria-label="Dashboard sections">
+            <button type="button" class="view-tab active" data-view="expenses" role="tab" aria-selected="true">Expenses</button>
+            <button type="button" class="view-tab" data-view="report" role="tab" aria-selected="false">Report</button>
+            <button type="button" class="view-tab" data-view="insights" role="tab" aria-selected="false">AI Insights</button>
+            <button type="button" class="view-tab" id="leaderboard-tab" data-view="leaderboard" role="tab" aria-selected="false" style="display: none;">Leaderboard</button>
+        </nav>
 
-        <section class="section-card">
+        <section class="section-card view-panel active" id="expenses-section">
             <div class="section-header">
                 <h2 class="section-title">Expense List</h2>
                 <span id="expense-page-info" class="section-pill"></span>
             </div>
             <ul id="expense-list"></ul>
-            <div id="pagination" class="pagination"></div>
+            <div class="pagination-bar">
+                <label class="rows-per-page" for="rows-per-page">
+                    Rows per page:
+                    <select id="rows-per-page">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+                <span id="pagination-range" class="pagination-range"></span>
+                <div id="pagination" class="pagination"></div>
+            </div>
         </section>
 
-        <section class="section-card" id="report-section">
+        <section class="section-card view-panel" id="report-section">
             <div class="section-header report-header">
                 <div>
                     <h2 class="section-title">Day-to-Day Report</h2>
@@ -169,7 +178,18 @@
             </div>
         </section>
 
-        <section class="section-card" id="leaderboard-section" style="display: none;">
+        <section class="section-card ai-insights-card view-panel" id="insights-section">
+            <div class="section-header">
+                <h2 class="section-title">AI Spending Insights</h2>
+                <button type="button" id="ai-insights-btn" class="ai-btn">Analyze Spending</button>
+            </div>
+            <p id="ai-insights-summary" class="insights-summary">
+                Click "Analyze Spending" to get personalized tips based on your expenses.
+            </p>
+            <ul id="ai-insights-tips" class="insights-tips"></ul>
+        </section>
+
+        <section class="section-card view-panel" id="leaderboard-section">
             <div class="section-header">
                 <h2 class="section-title">Leader Board</h2>
                 <span class="section-pill">Top Spenders</span>

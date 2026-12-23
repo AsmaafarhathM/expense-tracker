@@ -63,7 +63,14 @@ function initApp(authToken) {
     const leaderboardList = document.getElementById("leaderboard-list");
 
     // App state
-    const ITEMS_PER_PAGE = 10;
+    const ALLOWED_PAGE_SIZES = [5, 10, 25, 50, 100];
+    const rowsPerPageSelect = document.getElementById("rows-per-page");
+    const paginationRangeEl = document.getElementById("pagination-range");
+
+    const savedRows = Number(localStorage.getItem("rowsPerPage"));
+    let itemsPerPage = ALLOWED_PAGE_SIZES.includes(savedRows) ? savedRows : 10;
+    rowsPerPageSelect.value = String(itemsPerPage);
+
     let expenses = [];
     let editingId = null;
     let currentPage = 1;
@@ -71,6 +78,14 @@ function initApp(authToken) {
     let isPremium = false;
     let categoryManuallySet = false;
     let suggestTimer = null;
+
+    rowsPerPageSelect.addEventListener("change", () => {
+        const chosen = Number(rowsPerPageSelect.value);
+        itemsPerPage = ALLOWED_PAGE_SIZES.includes(chosen) ? chosen : 10;
+        localStorage.setItem("rowsPerPage", String(itemsPerPage));
+        currentPage = 1;
+        displayExpenses();
+    });
 
     function handleAuthError(err) {
         if (err.response?.status === 401) redirectToLogin();
@@ -181,17 +196,18 @@ function initApp(authToken) {
         paginationEl.appendChild(btn);
     }
 
-    function renderPagination(totalPages) {
+    function renderPagination(totalPages, start, end) {
         paginationEl.innerHTML = "";
         if (expenses.length === 0) {
             pageInfoEl.textContent = "";
+            paginationRangeEl.textContent = "0 of 0";
             return;
         }
 
-        pageInfoEl.textContent = `Page ${currentPage} of ${totalPages} • ${expenses.length} total`;
-        if (totalPages <= 1) return;
+        pageInfoEl.textContent = `Page ${currentPage} of ${totalPages}`;
+        paginationRangeEl.textContent = `${start + 1}-${end} of ${expenses.length}`;
 
-        addPageButton("Prev", currentPage - 1, currentPage === 1, false);
+        addPageButton("<", currentPage - 1, currentPage === 1, false);
 
         // Always show page 1, current page, and last page
         const pages = [...new Set([1, currentPage, totalPages])].sort((a, b) => a - b);
@@ -203,7 +219,7 @@ function initApp(authToken) {
             addPageButton(String(p), p, false, p === currentPage);
         }
 
-        addPageButton("Next", currentPage + 1, currentPage === totalPages, false);
+        addPageButton(">", currentPage + 1, currentPage === totalPages, false);
     }
 
     function displayExpenses() {
@@ -211,17 +227,18 @@ function initApp(authToken) {
         updateSummary();
         renderReport();
 
-        const totalPages = Math.max(1, Math.ceil(expenses.length / ITEMS_PER_PAGE));
+        const totalPages = Math.max(1, Math.ceil(expenses.length / itemsPerPage));
         if (currentPage > totalPages) currentPage = totalPages;
 
         if (expenses.length === 0) {
             expenseList.appendChild(makeEl("li", "No expenses yet. Add your first expense above.", "empty-state"));
-            renderPagination(totalPages);
+            renderPagination(totalPages, 0, 0);
             return;
         }
 
-        const start = (currentPage - 1) * ITEMS_PER_PAGE;
-        for (const expense of expenses.slice(start, start + ITEMS_PER_PAGE)) {
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = Math.min(start + itemsPerPage, expenses.length);
+        for (const expense of expenses.slice(start, end)) {
             const li = makeEl("li", "", "expense-item");
             const slug = (expense.category || "other").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -244,7 +261,7 @@ function initApp(authToken) {
             expenseList.appendChild(li);
         }
 
-        renderPagination(totalPages);
+        renderPagination(totalPages, start, end);
     }
 
     // --- Day-to-Day Financial Report & CSV Download ---
@@ -379,11 +396,12 @@ function initApp(authToken) {
             } else {
                 const res = await expenseApi.post("/addexpenses", payload);
                 expenses.push(res.data);
-                currentPage = Math.ceil(expenses.length / ITEMS_PER_PAGE);
+                currentPage = Math.ceil(expenses.length / itemsPerPage);
             }
 
             displayExpenses();
             resetForm();
+            switchView("expenses");
         } catch (err) {
             console.error(err);
             handleAuthError(err);
@@ -412,35 +430,63 @@ function initApp(authToken) {
         submitBtn.textContent = "Update Expense";
     }
 
+    // --- Dashboard View Tabs ---
+    const viewTabs = document.querySelectorAll(".view-tab");
+    const leaderboardTab = document.getElementById("leaderboard-tab");
+    const viewPanels = {
+        expenses: document.getElementById("expenses-section"),
+        report: document.getElementById("report-section"),
+        insights: document.getElementById("insights-section"),
+        leaderboard: leaderboardSection,
+    };
+
+    function switchView(name) {
+        for (const tab of viewTabs) {
+            const active = tab.dataset.view === name;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-selected", String(active));
+        }
+        for (const [key, panel] of Object.entries(viewPanels)) {
+            panel.classList.toggle("active", key === name);
+        }
+        if (name === "leaderboard" && isPremium) {
+            loadLeaderboard();
+        }
+    }
+
+    for (const tab of viewTabs) {
+        tab.addEventListener("click", () => switchView(tab.dataset.view));
+    }
+
     // --- Premium, Cashfree & Leaderboard ---
+    async function loadLeaderboard() {
+        try {
+            const res = await premiumApi.get("/showLeaderBoard");
+            leaderboardList.innerHTML = "";
+
+            for (const [index, entry] of res.data.entries()) {
+                const li = makeEl("li", "", "leaderboard-item");
+                const rankClass = index < 3 ? ` rank-${index + 1}` : "";
+                li.append(
+                    makeEl("span", String(index + 1), `rank-badge${rankClass}`),
+                    makeEl("span", entry.name, "leader-name"),
+                    makeEl("span", `₹${Number(entry.total_cost).toFixed(2)}`, "leader-total")
+                );
+                leaderboardList.appendChild(li);
+            }
+        } catch (err) {
+            console.error(err);
+            handleAuthError(err);
+        }
+    }
+
     function showLeaderboardButton() {
         if (document.getElementById("leaderboard-btn")) return;
 
         const btn = makeEl("button", "Show Leaderboard");
         btn.type = "button";
         btn.id = "leaderboard-btn";
-        btn.addEventListener("click", async () => {
-            try {
-                const res = await premiumApi.get("/showLeaderBoard");
-                leaderboardList.innerHTML = "";
-
-                for (const [index, entry] of res.data.entries()) {
-                    const li = makeEl("li", "", "leaderboard-item");
-                    const rankClass = index < 3 ? ` rank-${index + 1}` : "";
-                    li.append(
-                        makeEl("span", String(index + 1), `rank-badge${rankClass}`),
-                        makeEl("span", entry.name, "leader-name"),
-                        makeEl("span", `₹${Number(entry.total_cost).toFixed(2)}`, "leader-total")
-                    );
-                    leaderboardList.appendChild(li);
-                }
-
-                leaderboardSection.style.display = "block";
-            } catch (err) {
-                console.error(err);
-                handleAuthError(err);
-            }
-        });
+        btn.addEventListener("click", () => switchView("leaderboard"));
 
         headerBar.insertBefore(btn, logoutBtn);
     }
@@ -449,6 +495,7 @@ function initApp(authToken) {
         isPremium = Boolean(premium);
         buyPremiumBtn.style.display = isPremium ? "none" : "inline-block";
         premiumBadge.style.display = isPremium ? "inline-flex" : "none";
+        leaderboardTab.style.display = isPremium ? "inline-flex" : "none";
         downloadBtn.disabled = !isPremium;
         downloadBtn.title = isPremium ? "Download report as CSV" : "Buy Premium Membership to download reports";
         downloadHint.textContent = isPremium ? "CSV ready" : "Premium feature";
@@ -457,7 +504,7 @@ function initApp(authToken) {
             showLeaderboardButton();
         } else {
             document.getElementById("leaderboard-btn")?.remove();
-            leaderboardSection.style.display = "none";
+            if (leaderboardSection.classList.contains("active")) switchView("expenses");
         }
     }
 
