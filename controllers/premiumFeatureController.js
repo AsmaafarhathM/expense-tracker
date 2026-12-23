@@ -1,6 +1,5 @@
 const User = require("../models/user");
 
-// GET /premium/showLeaderBoard
 exports.getUserLeaderBoard = async (req, res) => {
     try {
         if (!req.user.isPremium) {
