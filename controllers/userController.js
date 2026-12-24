@@ -3,6 +3,7 @@ const bcrypt = require("bcrypt");
 const User = require("../models/user");
 const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("../utils/config");
+const { logError } = require("../utils/logger");
 
 // GET /user/signup - serve signup page
 exports.getSignupPage = (req, res) => {
@@ -49,7 +50,7 @@ exports.signup = async (req, res) => {
         if (err.name === "SequelizeUniqueConstraintError") {
             return res.status(409).json({ error: "Email already exists" });
         }
-        console.error("Error signing up user:", err);
+        logError("Error signing up user", err);
         res.status(500).json({ error: "Failed to sign up user" });
     }
 };
@@ -95,7 +96,7 @@ exports.login = async (req, res) => {
             },
         });
     } catch (err) {
-        console.error("Error logging in user:", err);
+        logError("Error logging in user", err);
         res.status(500).json({ error: "Failed to log in" });
     }
 };

@@ -4,6 +4,8 @@ const bcrypt = require("bcrypt");
 const sequelize = require("../utils/database");
 const User = require("../models/user");
 const ForgotPasswordRequest = require("../models/forgotPasswordRequest");
+const { APP_URL } = require("../utils/config");
+const { logError } = require("../utils/logger");
 
 // POST /password/forgotpassword
 exports.forgotPassword = async (req, res) => {
@@ -30,7 +32,7 @@ exports.forgotPassword = async (req, res) => {
             isActive: true,
         });
 
-        const resetUrl = `http://localhost:3000/password/resetpassword/${resetRequest.id}`;
+        const resetUrl = `${APP_URL}/password/resetpassword/${resetRequest.id}`;
 
         const brevoRes = await axios.post(
             "https://api.brevo.com/v3/smtp/email",
@@ -69,7 +71,7 @@ exports.forgotPassword = async (req, res) => {
             message: "Password reset link sent! Check your inbox.",
         });
     } catch (err) {
-        console.error("Forgot password error:", err.response?.data || err.message);
+        logError("Forgot password error", err);
         res.status(500).json({ error: "Failed to send email. Please try again." });
     }
 };
@@ -88,7 +90,7 @@ exports.getResetPasswordPage = async (req, res) => {
 
         res.sendFile(path.join(__dirname, "..", "public", "reset-password.html"));
     } catch (err) {
-        console.error("Error loading reset page:", err);
+        logError("Error loading reset page", err);
         res.status(500).send("Something went wrong.");
     }
 };
@@ -126,7 +128,7 @@ exports.updatePassword = async (req, res) => {
         });
     } catch (err) {
         await t.rollback();
-        console.error("Error updating password:", err);
+        logError("Error updating password", err);
         res.status(500).json({ error: "Failed to update password" });
     }
 };

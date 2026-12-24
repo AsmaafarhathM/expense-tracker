@@ -536,9 +536,9 @@ function initApp(authToken) {
     buyPremiumBtn.addEventListener("click", async () => {
         try {
             const res = await purchaseApi.post("/premium");
-            const { orderId, paymentSessionId } = res.data;
+            const { orderId, paymentSessionId, cashfreeMode } = res.data;
 
-            const cashfree = Cashfree({ mode: "sandbox" });
+            const cashfree = Cashfree({ mode: cashfreeMode || "sandbox" });
             await cashfree.checkout({ paymentSessionId, redirectTarget: "_modal" });
 
             await verifyOrder(orderId);

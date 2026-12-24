@@ -1,4 +1,5 @@
 const { GoogleGenAI } = require("@google/genai");
+const { logError } = require("./logger");
 
 const ALLOWED_CATEGORIES = ["Movie", "Food", "Fuel", "Shopping", "Travel", "Other"];
 const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.8-flash";
@@ -38,7 +39,7 @@ async function suggestCategory(description) {
         });
         return { category: normalizeCategory(response.text), source: "ai" };
     } catch (err) {
-        console.error("Gemini suggestCategory error:", err.message);
+        logError("Gemini suggestCategory error", err);
         return { category: fallbackCategorize(description), source: "fallback" };
     }
 }

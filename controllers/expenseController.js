@@ -2,6 +2,7 @@ const sequelize = require("../utils/database");
 const Expense = require("../models/expense");
 const User = require("../models/user");
 const { ALLOWED_CATEGORIES, suggestCategory } = require("../utils/ai");
+const { logError } = require("../utils/logger");
 
 // Helper to validate incoming expense payload (category & note are optional)
 function parseExpenseInput(body) {
@@ -25,7 +26,7 @@ exports.getExpenses = async (req, res) => {
         });
         res.status(200).json(expenses);
     } catch (err) {
-        console.error("Error fetching expenses:", err);
+        logError("Error fetching expenses", err);
         res.status(500).json({ error: "Failed to fetch expenses" });
     }
 };
@@ -58,7 +59,7 @@ exports.addExpense = async (req, res) => {
         res.status(201).json(expense);
     } catch (err) {
         await t.rollback();
-        console.error("Error creating expense:", err);
+        logError("Error creating expense", err);
         res.status(500).json({ error: "Failed to create expense" });
     }
 };
@@ -86,7 +87,7 @@ exports.deleteExpense = async (req, res) => {
         res.status(200).json({ message: "Expense deleted successfully" });
     } catch (err) {
         await t.rollback();
-        console.error("Error deleting expense:", err);
+        logError("Error deleting expense", err);
         res.status(500).json({ error: "Failed to delete expense" });
     }
 };
@@ -127,7 +128,7 @@ exports.updateExpense = async (req, res) => {
         res.status(200).json(expense);
     } catch (err) {
         await t.rollback();
-        console.error("Error updating expense:", err);
+        logError("Error updating expense", err);
         res.status(500).json({ error: "Failed to update expense" });
     }
 };

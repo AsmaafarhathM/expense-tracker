@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const { logError } = require("../utils/logger");
 
 exports.getUserLeaderBoard = async (req, res) => {
     try {
@@ -20,7 +21,7 @@ exports.getUserLeaderBoard = async (req, res) => {
 
         res.status(200).json(leaderboard);
     } catch (err) {
-        console.error("Error fetching leaderboard:", err);
+        logError("Error fetching leaderboard", err);
         res.status(500).json({ error: "Failed to fetch leaderboard" });
     }
 };

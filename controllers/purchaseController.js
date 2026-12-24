@@ -1,9 +1,16 @@
 const { Cashfree, CFEnvironment } = require("cashfree-pg");
 const Order = require("../models/order");
-const { CASHFREE_APP_ID, CASHFREE_SECRET_KEY } = require("../utils/config");
+const { logError } = require("../utils/logger");
+const {
+    APP_URL,
+    CASHFREE_ENV,
+    CASHFREE_APP_ID,
+    CASHFREE_SECRET_KEY,
+    PREMIUM_AMOUNT,
+} = require("../utils/config");
 
 const cashfree = new Cashfree(
-    CFEnvironment.SANDBOX,
+    CASHFREE_ENV === "production" ? CFEnvironment.PRODUCTION : CFEnvironment.SANDBOX,
     CASHFREE_APP_ID,
     CASHFREE_SECRET_KEY
 );
@@ -14,7 +21,7 @@ exports.purchasePremium = async (req, res) => {
         const orderId = `order_${req.user.id}_${Date.now()}`;
 
         const request = {
-            order_amount: 1.00,
+            order_amount: PREMIUM_AMOUNT,
             order_currency: "INR",
             order_id: orderId,
             customer_details: {
@@ -24,7 +31,7 @@ exports.purchasePremium = async (req, res) => {
                 customer_phone: "9876543210", // test phone for sandbox
             },
             order_meta: {
-                return_url: `http://localhost:3000/?order_id=${orderId}`,
+                return_url: `${APP_URL}/?order_id=${orderId}`,
                 payment_methods: "cc,dc,upi",
             },
         };
@@ -40,9 +47,10 @@ exports.purchasePremium = async (req, res) => {
         res.status(201).json({
             orderId,
             paymentSessionId: response.data.payment_session_id,
+            cashfreeMode: CASHFREE_ENV,
         });
     } catch (err) {
-        console.error("Cashfree create order error:", err.response?.data || err.message);
+        logError("Cashfree create order error", err);
         res.status(500).json({ error: "Failed to create payment order" });
     }
 };
@@ -89,7 +97,7 @@ exports.verifyPayment = async (req, res) => {
             message: "TRANSACTION FAILED",
         });
     } catch (err) {
-        console.error("Cashfree verify error:", err.response?.data || err.message);
+        logError("Cashfree verify error", err);
         res.status(500).json({ error: "Failed to verify payment" });
     }
 };

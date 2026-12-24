@@ -1,5 +1,6 @@
 const Expense = require("../models/expense");
 const { suggestCategory, generateSpendingInsights } = require("../utils/ai");
+const { logError } = require("../utils/logger");
 
 // POST /ai/suggest-category
 exports.suggestCategory = async (req, res) => {
@@ -12,7 +13,7 @@ exports.suggestCategory = async (req, res) => {
         const result = await suggestCategory(description);
         res.status(200).json(result);
     } catch (err) {
-        console.error("Error suggesting category:", err);
+        logError("Error suggesting category", err);
         res.status(500).json({ error: "Failed to suggest category" });
     }
 };
@@ -34,7 +35,7 @@ exports.getSpendingInsights = async (req, res) => {
         const insights = await generateSpendingInsights(expenses);
         res.status(200).json(insights);
     } catch (err) {
-        console.error("Error generating spending insights:", err);
+        logError("Error generating spending insights", err);
         res.status(500).json({ error: "Failed to generate AI insights" });
     }
 };
